@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\PaymentMethod;
-use Illuminate\Support\Facades\Validator;
 
 class PaymentMethodController extends Controller
 {
@@ -13,6 +12,7 @@ class PaymentMethodController extends Controller
     public function index()
     {
         $methods = PaymentMethod::all();
+
         return response()->json([
             'status' => true,
             'data' => $methods
@@ -22,31 +22,28 @@ class PaymentMethodController extends Controller
     // إضافة طريقة دفع جديدة
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
+        $request->validate([
+            'name' => 'required|string|max:255|unique:payment_methods,name',
             'description' => 'nullable|string',
         ]);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'status' => false,
-                'errors' => $validator->errors()
-            ], 422);
-        }
-
-        $method = PaymentMethod::create($request->all());
+        $method = PaymentMethod::create([
+            'name' => $request->name,
+            'description' => $request->description,
+        ]);
 
         return response()->json([
             'status' => true,
             'message' => 'Payment method added successfully!',
             'data' => $method
-        ]);
+        ], 201);
     }
 
     // حذف طريقة دفع
     public function destroy($id)
     {
         $method = PaymentMethod::find($id);
+
         if (!$method) {
             return response()->json([
                 'status' => false,
@@ -55,6 +52,7 @@ class PaymentMethodController extends Controller
         }
 
         $method->delete();
+
         return response()->json([
             'status' => true,
             'message' => 'Payment method deleted successfully'
